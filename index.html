@@ -581,6 +581,17 @@ table.nh td:first-child{font-family:"IBM Plex Sans"}
 .sm-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.sm-chip{font:12px "IBM Plex Mono",monospace;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
 .sm-t{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}.sm-t td{padding:3px 6px 3px 0;border-bottom:1px solid var(--line);vertical-align:top}.sm-ul{margin:4px 0;padding-left:18px;color:var(--tx2);font-size:13px;line-height:1.55}
 @media(max-width:700px){.sm-ns{grid-template-columns:1fr}}
+.cp-dia{font:600 11px "IBM Plex Mono";letter-spacing:.1em;text-transform:uppercase;color:var(--acc);margin:12px 0 6px}.cp-dia:first-child{margin-top:0}
+.cp{background:var(--panel2);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+.cp summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;cursor:pointer;list-style:none}.cp summary::-webkit-details-marker{display:none}
+.cp summary::before{content:"▸";color:var(--mut);font-size:11px}.cp[open] summary::before{content:"▾"}
+.cp-hr{font:600 13px "IBM Plex Mono",monospace}.cp-nm{font-weight:600;font-size:14px}.cp-ea{font-size:12.5px;color:var(--tx2)}.cp summary .cd,.cp summary .cd2{margin-left:auto;font:11px "IBM Plex Mono";color:var(--mut)}
+.cp-b{padding:0 12px 12px;font-size:13px;color:var(--tx2);line-height:1.5}.cp-b p{margin:6px 0}
+.cp-prob{background:var(--panel);border-left:3px solid var(--acc);border-radius:6px;padding:8px 10px;margin:8px 0}
+.cp-t{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0}.cp-t th{text-align:left;font:600 10.5px "IBM Plex Mono";color:var(--mut);padding:3px 6px 3px 0;border-bottom:1px solid var(--line)}
+.cp-t td{padding:5px 6px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}.cp-esc td:not(:first-child){white-space:nowrap;width:62px}
+@media(max-width:600px){.cp-w{display:none}.cp-esc td:not(:first-child){width:28px;text-align:center}.cp-esc th:not(:first-child){text-align:center}}
+.cp-h{font-size:12.5px;background:var(--panel);border-radius:6px;padding:7px 10px;margin:6px 0}.cp-ult{margin-top:4px;color:var(--mut)}
 .mu-tm{font-size:11.5px;color:var(--mut);margin-top:3px}
 .mu-px{font-size:12px;color:var(--acc)}
 .mu-t{width:100%;border-collapse:collapse;font-size:12.5px}.mu-t th{text-align:left;font:500 11px "IBM Plex Mono";color:var(--mut);padding:8px 10px}
@@ -1551,13 +1562,53 @@ function pintarCuentas() {
   document.querySelectorAll(".cd[data-ms]").forEach(el => { const ms = +el.dataset.ms - Date.now(); el.textContent = ms > 0 ? "en " + dur(ms) : "✓"; });
   if (LIVE.nextFunding && $("fundCd")) $("fundCd").textContent = dur(LIVE.nextFunding - Date.now());
 }
+let CALP = null, calpT = 0;
+async function cargarCalPrevia() {          // previa de cada dato (calendario.json, se rehace cada mañana)
+  if (Date.now() - calpT < 900000 && CALP !== null) return;
+  calpT = Date.now();
+  try { CALP = await (await fetch("calendario.json?v=" + Math.floor(Date.now() / 900000), {cache: "no-store"})).json(); } catch (e) { CALP = false; }
+  pintarSemana();
+}
 function pintarSemana() {
-  const ev = DATA.semana.slice().sort((a, b) => a.t.localeCompare(b.t)).slice(0, 12);
-  $("semana").innerHTML = ev.map(e => {
-    const d = new Date(e.t);
+  if (CALP === null) cargarCalPrevia();
+  const ahora = Date.now(), D = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+  const B = (CALP && CALP.bloques || []).filter(b => new Date(b.t).getTime() > ahora - 30 * 60e3);
+  const cubiertos = new Set(B.flatMap(b => b.datos.map(d => d.orig)));
+  const sueltos = DATA.semana.slice().filter(e => !cubiertos.has(e.orig)).sort((a, b) => a.t.localeCompare(b.t)).slice(0, 12);
+  const flecha = v => v === "sube" ? `<b class="up">▲<span class="cp-w"> sube</span></b>` : v === "baja" ? `<b class="dn">▼<span class="cp-w"> baja</span></b>` : `<span class="mut">◆<span class="cp-w"> mixto</span></span>`;
+  const imp = {"muy alta": "d", "alta": "w", "media": ""};
+  const dia = t => { const d = new Date(t); return `${D[d.getDay()]} ${d.toLocaleDateString("es-CL", {timeZone: "America/Santiago", day: "numeric", month: "short"})}`; };
+  const hist = b => { const h = b.historia; if (!h || !h.ES) return "";
+    const a = h.ES, n = h.NQ; let t = `📊 Las últimas ${a.n} veces, en 30 min el <b>ES se movió ~${fmt(a.mov_30min_pct, 2)}% (±${ptsDe("ES", a.mov_30min_pct)} pts)</b>` +
+      (n ? ` y el <b>NQ ~${fmt(n.mov_30min_pct, 2)}% (±${ptsDe("NQ", n.mov_30min_pct)} pts)</b>` : "") + `. Es ${fmt(a.veces_un_dia_normal, 1)}× lo que se mueve un día sin dato; 1 de cada 10 veces, más de ${fmt(a["1_de_10_mas_de_pct"], 2)}% en 5 min.`;
+    if ((h.ultimas || []).length) t += `<div class="cp-ult">Últimas veces: ` + h.ultimas.map(u => `${esc(u.d.slice(5))} salió <b>${esc(u.sorpresa)}</b> (${esc(u.real)} vs ${esc(u.esperado)}) → ES <span class="${cl(u.ES_30min_pct)}">${sg(u.ES_30min_pct, 2)}%</span>`).join(" · ") + `</div>`;
+    return `<div class="cp-h">${t}</div>`; };
+  const fuentes = P => (P.fuentes || []).map(f => { let u = ""; try { u = new URL(f.link).protocol.startsWith("http") ? f.link : ""; } catch (e) {}
+    return `<a class="mu-f" ${u ? `href="${esc(u)}"` : ""} target="_blank" rel="noopener noreferrer" title="${esc(f.t)}">${esc(f.f || "fuente")}</a>`; }).join(" ");
+  const esc2 = (o, k) => o && o[k] ? `<tr><td>${{arriba: "Sale <b>más alto</b> de lo esperado", linea: "Sale <b>en línea</b>", abajo: "Sale <b>más bajo</b> de lo esperado"}[k]}<div class="mut">${esc(o[k].texto)}</div></td><td>${flecha(o[k].ES)}</td><td>${flecha(o[k].NQ)}</td><td>${flecha(o[k].BTC)}</td></tr>` : "";
+  let ult = "", primero = true;
+  const fichas = B.map(b => {
+    const P = b.previa || {}, t = new Date(b.t), dd = dia(b.t), hd = dd !== ult ? `<div class="cp-dia">${dd}</div>` : ""; ult = dd;
+    const ms = t.getTime() - ahora, abre = primero; primero = false;
+    const datos = b.datos.map(d => `<tr><td>${esc(d.titulo)}</td><td>${esc(d.esperado || "—")}</td><td class="mut">${esc(d.anterior || "—")}</td><td>${DATOS[d.orig]?.act ? `<b>${esc(DATOS[d.orig].act)}</b>` : ""}</td></tr>`).join("");
+    return hd + `<details class="cp" ${abre ? "open" : ""}><summary><span class="cp-hr">${horaCL(b.t)}</span><span class="cp-nm">${esc(b.nombre)}</span>` +
+      `<span class="tg2 ${imp[P.importancia] ?? ""}">${esc(P.importancia || "")}</span>` +
+      `<span class="cp-ea">${P.esperado ? `esp. <b>${esc(P.esperado)}</b>` : `<span class="mut">sin consenso</span>`}${P.anterior ? ` · ant. ${esc(P.anterior)}` : ""}</span>` +
+      `<span class="${ms > 48 * 3600e3 ? "cd2" : "cd"}" data-ms="${t.getTime()}">${ms > 48 * 3600e3 ? "en " + Math.round(ms / 864e5) + " días" : ms > 0 ? "en " + dur(ms) : "✓"}</span></summary><div class="cp-b">` +
+      (P.que_es ? `<p><b>Qué es:</b> ${esc(P.que_es)}</p>` : "") + (P.por_que ? `<p><b>Por qué importa:</b> ${esc(P.por_que)}</p>` : "") +
+      (P.probable ? `<div class="cp-prob"><b>Lo más probable</b> <span class="tg2 ${P.confianza === "alta" ? "u" : P.confianza === "baja" ? "d" : "w"}">confianza ${esc(P.confianza || "media")}</span><br>${esc(P.probable)}</div>`
+        : `<div class="cp-prob mut">«Lo más probable» lo escribe Claude cada mañana con las noticias; hoy no estuvo disponible. Abajo tienes qué suele pasar en cada caso.</div>`) +
+      `<table class="cp-t"><thead><tr><th>Dato</th><th>Esperado</th><th>Anterior</th><th>Real</th></tr></thead>${datos}</table>` +
+      `<table class="cp-t cp-esc"><thead><tr><th>Si…</th><th>ES</th><th>NQ</th><th>BTC</th></tr></thead>${esc2(P, "arriba")}${esc2(P, "linea")}${esc2(P, "abajo")}</table>` +
+      hist(b) + (P.mirar ? `<p><b>🎯 Qué mirar primero:</b> ${esc(P.mirar)}</p>` : "") +
+      (P.fuentes?.length ? `<div class="mu-fs">${fuentes(P)}</div>` : "") + `</div></details>`;
+  }).join("");
+  const lista = sueltos.map(e => { const d = new Date(e.t);
     return `<div class="ev"><span class="m">${d.toLocaleDateString("es-CL", {timeZone: "America/Santiago", weekday: "short", day: "numeric"})}</span>` +
-      `<span><span class="imp High">USD</span>${esc(e.titulo)} <span class="mut">${horaCL(e.t)}${e.esperado ? " · esp. " + esc(e.esperado) : ""}</span>${EV_T[e.orig] ? evLinea(EV_T[e.orig]) : ""}</span><span></span></div>`;
-  }).join("") || "<p class='mut'>Sin eventos de alto impacto cargados para los próximos días.</p>";
+      `<span><span class="imp High">USD</span>${esc(e.titulo)} <span class="mut">${horaCL(e.t)}${e.esperado ? " · esp. " + esc(e.esperado) : ""}</span>${EV_T[e.orig] ? evLinea(EV_T[e.orig]) : ""}</span><span></span></div>`; }).join("");
+  $("semana").innerHTML = (fichas || lista) ? fichas + (lista ? `<div class="cp-dia">Otros datos</div>` + lista : "") +
+    (CALP && CALP.generado ? `<p class="mut" style="font-size:11px;margin:8px 0 0">Previa ${CALP.modo === "claude" ? "escrita por Claude con noticias de los últimos 7 días" : "base (sin Claude)"} · ${new Date(CALP.generado).toLocaleString("es-CL", {weekday: "short", hour: "2-digit", minute: "2-digit"})}. Las flechas son lo que <i>suele</i> pasar, no una predicción.</p>` : "")
+    : "<p class='mut'>Sin eventos de alto impacto cargados para los próximos días.</p>";
 }
 function pintarSectores() {
   const mx = Math.max(0.5, ...DATA.sectores.map(x => Math.abs(x.pct)));
