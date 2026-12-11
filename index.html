@@ -614,7 +614,7 @@ main h2.pg:hover::before{color:var(--acc)}
     <div class="conn"><span><i class="dot wait" id="dNW"></i>Noticias</span><span><i class="dot wait" id="dHL"></i>Índices</span><span><i class="dot wait" id="dBN"></i>Cripto</span><span><i class="dot wait" id="dDJ"></i>Datos <span id="dataAge" class="m"></span></span></div>
   </div>
   <div class="tape" id="tape"></div>
-  <nav class="snav" id="snav"><a href="#semanaSec">Semana</a><a href="#mundoSec">Visión global</a><a href="#chileSec">Chile</a><a href="#comite">Comité</a><a href="#graficos">Gráficos</a><a href="#saberSec">Claves</a><a href="#vixSec">Rendimiento</a><a href="#rangoSec">Rango del día</a><a href="#opcSec">Opciones</a><a href="trades.html">Estadísticas ↗</a><a href="#gapSec">Gap</a><a href="#trampaSec">Días trampa</a><a href="#diarioSec">Diario</a><a href="#moversSec">Quién mueve</a><a href="#mapaSec">Mapa de calor</a><a href="#lotajeSec">Lotaje</a><a href="#cableSec">Cable</a><a href="#agendaSec">Agenda</a><a href="#globalSec">Global</a><a href="#earnSemSec">Resultados</a><a href="#criptoSec">Cripto</a><a href="#newsSec">Titulares</a></nav>
+  <nav class="snav" id="snav"><a href="#semanaSec">Semana</a><a href="#mundoSec">Visión global</a><a href="#chileSec">Chile</a><a href="#comite">Comité</a><a href="#graficos">Gráficos</a><a href="#saberSec">Claves</a><a href="#vixSec">Rendimiento</a><a href="#rangoSec">Rango del día</a><a href="#opcSec">Opciones</a><a href="trades.html">Estadísticas ↗</a><a href="#gapSec">Gap</a><a href="#trampaSec">Días trampa</a><a href="#diarioSec">Diario</a><a href="#moversSec">Quién mueve</a><a href="#mapaSec">Mapa de calor</a><a href="#lotajeSec">Lotaje</a><a href="#cableSec">Cable</a><a href="#calSec">Calendario</a><a href="#agendaSec">Agenda</a><a href="#globalSec">Global</a><a href="#earnSemSec">Resultados</a><a href="#criptoSec">Cripto</a><a href="#newsSec">Titulares</a></nav>
   <div class="cable"><span class="cl">● CABLE<span> EN VIVO</span></span><div class="cv"><div class="ct" id="cableT"><span class="vacio">Conectando con el cable de noticias…</span></div></div></div>
 </header>
 <div id="alertas"></div>
@@ -644,7 +644,7 @@ main h2.pg:hover::before{color:var(--acc)}
   </section>
   <div id="plan"><div class="pl"><div class="pl-hd"><b>Plan de trade</b><button class="gm-x" id="planX">cerrar ✕</button></div><div id="planB"></div></div></div>
   <section id="cierreSec" data-modo="cie"><div id="cierre"><p class="mut">Cargando el resumen de cierre…</p></div></section>
-  <section id="semanaSec" data-modo="cie mundo" hidden><h2>Resumen de la semana <small>qué pasó y qué viene · se arma el sábado a las 9:00 (Chile) · resumido por Claude</small></h2><div id="semana"></div></section>
+  <section id="semanaSec" data-modo="cie mundo" hidden><h2>Resumen de la semana <small>qué pasó y qué viene · se arma el sábado a las 9:00 (Chile) · resumido por Claude</small></h2><div id="semRes"></div></section>
   <section id="mundoSec" data-modo="mundo"><h2>Visión global <small>qué piensan los grandes economistas, bancos centrales y bancos de inversión · resumido por Claude</small></h2><div id="mundo"><p class="mut">Cargando…</p></div>
     <h2 id="chileSec">Mercado chileno <small>cómo llega el mundo a Chile y qué pasa aquí</small></h2><div id="chileMu"></div></section>
   <section class="cm" id="comite" hidden data-modo="pre"></section>
@@ -710,6 +710,8 @@ main h2.pg:hover::before{color:var(--acc)}
 
   <div class="l-rest">
 
+  <div id="calSec" data-modo="pre ses cie"><h2>📅 Calendario: próximos datos <small>alto impacto EE.UU. · hora Chile · lo de hoy está en «Agenda de hoy»</small></h2><div class="panel" id="semana"></div></div>
+
   <h2 id="earnSemSec" data-modo="pre">Resultados de la semana <small>empresas &gt; 40 B USD · NQ = está en el Nasdaq 100 · hora del reporte</small></h2>
   <div data-modo="pre" class="panel"><div class="ew" id="earnSem"><p class="mut">Cargando…</p></div><div id="earnMov"></div></div>
 
@@ -719,10 +721,7 @@ main h2.pg:hover::before{color:var(--acc)}
     <div id="criptoSec" data-modo="pre cie"><h2>Bitcoin: derivados y flujos</h2><div class="panel" id="btcder"></div></div>
   </div>
 
-  <div class="two">
-    <div data-modo="cie"><h2>Sesión de ayer · sectores</h2><div class="panel" id="sect"></div></div>
-    <div data-modo="pre cie"><h2>Lo que viene <small>alto impacto EE.UU.</small></h2><div class="panel" id="semana"></div></div>
-  </div>
+  <div data-modo="cie"><h2>Sesión de ayer · sectores</h2><div class="panel" id="sect"></div></div>
 
   <h2 id="globalSec" data-modo="pre cie">Mercados globales <small>con retraso (Yahoo) · hora del último dato · toca uno para ver su gráfico</small></h2>
   <div data-modo="pre cie" class="three" id="global"></div>
@@ -2493,7 +2492,7 @@ function aplicarModo(forzar) {
   if (m === "pre" || m === "ses") pintarHoy();
   if (m === "cie") cargarCierre();
   if (m === "mundo" || m === "todo") cargarVision();
-  if (["cie", "mundo", "todo"].includes(m)) cargarSemana();
+  if (["cie", "mundo", "todo"].includes(m)) cargarResSemana();
 }
 function modosUI() {
   document.querySelectorAll("#modos button, #bnav button").forEach(b => b.onclick = () => {
@@ -2850,14 +2849,14 @@ function plegarUI() {
 
 /* ============================================================ resumen semanal (semana.json, sábado 9:00 Chile) */
 let SEM = null, semT = 0;
-async function cargarSemana() {
-  if (Date.now() - semT < 1800000 && SEM !== null) return pintarSemana();
+async function cargarResSemana() {
+  if (Date.now() - semT < 1800000 && SEM !== null) return pintarResSemana();
   semT = Date.now();
   try { SEM = await (await fetch("semana.json?v=" + Math.floor(Date.now() / 1800000), {cache: "no-store"})).json(); } catch (e) { SEM = false; }
-  pintarSemana();
+  pintarResSemana();
 }
-function pintarSemana() {
-  const sec = $("semanaSec"), el = $("semana"); if (!sec || !el) return;
+function pintarResSemana() {
+  const sec = $("semanaSec"), el = $("semRes"); if (!sec || !el) return;
   // se muestra solo si es de los últimos 8 días
   if (!SEM || !SEM.texto || Date.now() - new Date(SEM.generado) > 8 * 864e5) { sec.hidden = true; return; }
   sec.hidden = false;
